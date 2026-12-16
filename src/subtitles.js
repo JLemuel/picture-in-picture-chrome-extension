@@ -18,9 +18,11 @@ if (!window.__pipSubtitles) {
       {
         host: /(^|\.)netflix\.com$/,
         cues: [".player-timedtext-text-container"],
+        canSeek: true,
         // Netflix's player stops with an error when the video's time is set
-        // from outside it, so its window gets no seek controls.
-        canSeek: false,
+        // directly, so seeking goes through the player's own interface,
+        // which only the background script can reach (see background.js).
+        seekThroughPlayer: true,
       },
     ];
     const WINDOW_WIDTH = 480;
@@ -678,6 +680,10 @@ if (!window.__pipSubtitles) {
       if (!active || !site.canSeek) {
         return;
       }
+      if (site.seekThroughPlayer) {
+        chrome.runtime.sendMessage({ type: "seekThroughPlayer", seconds });
+        return;
+      }
       const { video } = active;
       const end = Number.isFinite(video.duration) ? video.duration : Infinity;
       video.currentTime = Math.min(end, Math.max(0, video.currentTime + seconds));
@@ -828,15 +834,26 @@ if (!window.__pipSubtitles) {
         slider.addEventListener("pointerdown", () => (dragging = true));
         slider.addEventListener("pointerup", () => (dragging = false));
         slider.addEventListener("pointercancel", () => (dragging = false));
-        slider.addEventListener("input", () => {
+        const seekToSlider = () => {
           const timeline = getTimeline(video);
           if (timeline) {
             const { current, start, end } = timeline;
             const target = start + (slider.value / 1000) * (end - start);
             // Moving by the difference works whatever clock the video uses.
-            video.currentTime += target - current;
+            seekBy(target - current);
           }
+        };
+        slider.addEventListener("input", () => {
           slider.style.setProperty("--fill", slider.value / 10 + "%");
+          // A seek through the player is slow, so it waits for the release.
+          if (!site.seekThroughPlayer) {
+            seekToSlider();
+          }
+        });
+        slider.addEventListener("change", () => {
+          if (site.seekThroughPlayer) {
+            seekToSlider();
+          }
         });
         track.append(slider, tooltip);
         timelineRow.append(elapsed, track, remaining);

@@ -57,3 +57,41 @@ function updateContentScripts(autoPip) {
     runAt: "document_start"
   }])
 }
+
+// Netflix's player stops with an error when its video's time is set
+// directly. Its own seek function lives in the page's script world, which a
+// content script cannot reach, so subtitles.js asks for the seek here.
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (
+    message?.type !== "seekThroughPlayer" ||
+    !sender.tab ||
+    !Number.isFinite(message.seconds)
+  ) {
+    return;
+  }
+  chrome.scripting.executeScript({
+    target: { tabId: sender.tab.id, frameIds: [sender.frameId] },
+    world: "MAIN",
+    func: seekNetflixPlayer,
+    args: [message.seconds],
+  });
+});
+
+// Runs inside the Netflix page.
+function seekNetflixPlayer(seconds) {
+  const videoPlayer =
+    window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer;
+  if (!videoPlayer) {
+    return;
+  }
+  const sessionIds = videoPlayer.getAllPlayerSessionIds();
+  const sessionId =
+    sessionIds.find((id) => id.startsWith("watch-")) || sessionIds[0];
+  const player = videoPlayer.getVideoPlayerBySessionId(sessionId);
+  if (!player) {
+    return;
+  }
+  // The player counts in milliseconds.
+  const target = player.getCurrentTime() + seconds * 1000;
+  player.seek(Math.min(player.getDuration(), Math.max(0, target)));
+}
