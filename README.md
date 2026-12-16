@@ -46,9 +46,11 @@ The subtitles button opens a panel for restyling the subtitles. Choices are save
 
 ## Installation
 
-1. Download or clone this repository.
+1. Download the zip from the [latest release](https://github.com/JLemuel/picture-in-picture-with-subtitles/releases/latest) and unzip it.
 2. Open `chrome://extensions` and turn on Developer mode.
-3. Click "Load unpacked" and pick the `src` folder.
+3. Click "Load unpacked" and pick the unzipped folder.
+
+To run it from source instead, clone this repository and pick its `src` folder in step 3.
 
 ## Configuration
 
