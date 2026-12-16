@@ -52,9 +52,24 @@ function maybeUpdatePictureInPictureVideo(entries, observer) {
 }
 
 (async () => {
+  const subtitles = window.__pipSubtitles;
+  if (subtitles?.isOpen()) {
+    subtitles.close();
+    return;
+  }
+  subtitles?.allowPictureInPicture();
   const video = findLargestPlayingVideo();
   if (!video) {
     return;
+  }
+  if (subtitles?.supported && !video.hasAttribute('__pip__')) {
+    try {
+      await subtitles.open(video);
+      return;
+    } catch (error) {
+      // Fall back to the ordinary Picture-in-Picture window.
+      console.warn('Picture-in-Picture with subtitles failed', error);
+    }
   }
   if (video.hasAttribute('__pip__')) {
     document.exitPictureInPicture();

@@ -15,7 +15,7 @@
 chrome.action.onClicked.addListener((tab) => {
   chrome.scripting.executeScript({
     target: { tabId: tab.id, allFrames: true },
-    files: ["script.js"],
+    files: ["subtitles.js", "script.js"],
   });
 });
 
@@ -52,7 +52,7 @@ function updateContentScripts(autoPip) {
   }
   chrome.scripting.registerContentScripts([{
     id: "autoPip",
-    js: ["autoPip.js"],
+    js: ["subtitles.js", "autoPip.js"],
     matches: ["<all_urls>"],
     runAt: "document_start"
   }])
