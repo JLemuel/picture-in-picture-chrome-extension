@@ -31,8 +31,18 @@ function findLargestPlayingVideo() {
 
 // Request video to automatically enter picture-in-picture when eligible.
 navigator.mediaSession.setActionHandler("enterpictureinpicture", () => {
-  const video = findLargestPlayingVideo();
-  if (video) {
-    video.requestPictureInPicture();
+  const subtitles = window.__pipSubtitles;
+  if (subtitles?.isOpen()) {
+    return;
   }
+  subtitles?.allowPictureInPicture();
+  const video = findLargestPlayingVideo();
+  if (!video) {
+    return;
+  }
+  if (subtitles?.supported) {
+    subtitles.open(video).catch(() => video.requestPictureInPicture());
+    return;
+  }
+  video.requestPictureInPicture();
 });
