@@ -27,6 +27,7 @@ if (!window.__pipSubtitles) {
     ];
     const WINDOW_WIDTH = 480;
     const SEEK_STEP = 10; // Seconds.
+    const SEEK_PATIENCE = 8000; // Milliseconds to wait for a seek to land.
     const STORAGE_KEY = "subtitleStyle";
     const PREVIEW_TEXT = "Subtitle preview";
 
@@ -800,6 +801,9 @@ if (!window.__pipSubtitles) {
       let remaining = null;
       let showTotal = false;
       let dragging = false;
+      let pending = null; // Where the last seek is heading: { target, expires }.
+      let queued = false; // A newer position is waiting for the video.
+      let onSeeked = null;
       if (site.canSeek) {
         const timelineRow = pipDocument.createElement("div");
         timelineRow.className = "timeline";
@@ -836,24 +840,44 @@ if (!window.__pipSubtitles) {
         slider.addEventListener("pointercancel", () => (dragging = false));
         const seekToSlider = () => {
           const timeline = getTimeline(video);
-          if (timeline) {
-            const { current, start, end } = timeline;
-            const target = start + (slider.value / 1000) * (end - start);
-            // Moving by the difference works whatever clock the video uses.
-            seekBy(target - current);
+          if (!timeline) {
+            return;
+          }
+          const { current, start, end } = timeline;
+          const target = start + (slider.value / 1000) * (end - start);
+          // The bar stays where the user put it until the video gets there.
+          pending = { target, expires: Date.now() + SEEK_PATIENCE };
+          if (video.seeking && dragging) {
+            // The video is still busy with the previous seek. Asking again
+            // now would only pile seeks up and freeze the picture, so the
+            // newest position is taken when that seek ends.
+            queued = true;
+            return;
+          }
+          queued = false;
+          if (Math.abs(target - current) < 0.5) {
+            return; // Already there; a second seek would only stutter.
+          }
+          // Moving by the difference works whatever clock the video uses.
+          seekBy(target - current);
+        };
+        onSeeked = () => {
+          if (queued) {
+            seekToSlider();
           }
         };
+        video.addEventListener("seeked", onSeeked);
         slider.addEventListener("input", () => {
           slider.style.setProperty("--fill", slider.value / 10 + "%");
           // A seek through the player is slow, so it waits for the release.
           if (!site.seekThroughPlayer) {
             seekToSlider();
           }
+          refresh();
         });
         slider.addEventListener("change", () => {
-          if (site.seekThroughPlayer) {
-            seekToSlider();
-          }
+          dragging = false;
+          seekToSlider();
         });
         track.append(slider, tooltip);
         timelineRow.append(elapsed, track, remaining);
@@ -908,8 +932,20 @@ if (!window.__pipSubtitles) {
         volume.style.setProperty("--fill", level + "%");
         const timeline = slider && getTimeline(video);
         if (timeline) {
-          const { current, start, end } = timeline;
-          if (!dragging) {
+          const { start, end } = timeline;
+          let { current } = timeline;
+          if (
+            pending &&
+            !dragging &&
+            (Date.now() > pending.expires ||
+              (!video.seeking && Math.abs(current - pending.target) < 2))
+          ) {
+            pending = null;
+          }
+          if (dragging || pending) {
+            // Show the time under the handle, not where the video still is.
+            current = start + (slider.value / 1000) * (end - start);
+          } else {
             slider.value = ((current - start) / (end - start)) * 1000;
             slider.style.setProperty("--fill", slider.value / 10 + "%");
           }
@@ -924,7 +960,15 @@ if (!window.__pipSubtitles) {
             : "-" + formatTime(end - current);
         }
       };
-      const events = ["play", "pause", "timeupdate", "volumechange", "durationchange"];
+      const events = [
+        "play",
+        "pause",
+        "timeupdate",
+        "seeking",
+        "seeked",
+        "volumechange",
+        "durationchange",
+      ];
       for (const name of events) {
         video.addEventListener(name, refresh);
       }
@@ -937,6 +981,9 @@ if (!window.__pipSubtitles) {
         remove: () => {
           video.removeEventListener("pause", onPause);
           video.removeEventListener("play", onPlay);
+          if (onSeeked) {
+            video.removeEventListener("seeked", onSeeked);
+          }
           for (const name of events) {
             video.removeEventListener(name, refresh);
           }
