@@ -1,10 +1,10 @@
-# Picture-in-Picture Chrome Extension
+# Picture-in-Picture with Subtitles
 
-A simple Chrome Extension to demonstrate the [Picture-in-Picture Web API](https://wicg.github.io/picture-in-picture/) in Chrome.
+A Chrome extension for watching video in Picture-in-Picture, with subtitles, playback controls and subtitle styling on Disney+ and Netflix.
 
-This is a fork of [GoogleChromeLabs/picture-in-picture-chrome-extension](https://github.com/GoogleChromeLabs/picture-in-picture-chrome-extension) that adds subtitles, playback controls and subtitle styling to the Picture-in-Picture window on Disney+ and Netflix. The original extension is on the Chrome Web Store at https://chrome.google.com/webstore/detail/hkgfoiooedgoejojocmhlaklaeopbecg
+<img src="docs/screenshots/disney-controls.png" alt="Disney+ video in a Picture-in-Picture window with subtitles and playback controls">
 
-<img src="https://raw.githubusercontent.com/beaufortfrancois/picture-in-picture-chrome-extension/master/screenshot.png">
+This is a fork of Google's [Picture-in-Picture Extension](https://github.com/GoogleChromeLabs/picture-in-picture-chrome-extension), which demonstrates the [Picture-in-Picture Web API](https://wicg.github.io/picture-in-picture/). It is not made or endorsed by Google, and it is not on the Chrome Web Store; see [Installation](#installation).
 
 ## Subtitles in Picture-in-Picture
 
@@ -25,8 +25,6 @@ A tab on the bottom edge of the window slides the controls up:
 - a button that folds the controls away again
 
 With the window focused, `Space` plays and pauses and the left and right arrow keys skip 10 seconds.
-
-<img src="docs/screenshots/disney-controls.png" alt="Playback controls over a Disney+ video in the Picture-in-Picture window">
 
 ### Subtitle style
 
